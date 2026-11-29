@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 ## this is the TRIAL LEVEL kalman filter model
 
@@ -75,13 +76,21 @@ rhat_nopre = np.array([m["rhat"] for m in result_nopre])
 gain_pre   = np.array([m["K"][0] for m in result_pre])[:N_pre]   # pre-exposure phase only
 
 
-plt.plot(list(range(1,11)), rhat_pre, label = "Preconditioned")
-plt.plot(list(range(1,11)), rhat_nopre, label = "Not preconditioned")
+plt.plot(list(range(1,11)), rhat_pre, "o-", color = "#5b62a5", label = "Preconditioned")
+plt.plot(list(range(1,11)), rhat_nopre, "o-", color = "#a97dba", label = "Not preconditioned")
+plt.xlabel("Conditioning Trial")
+plt.ylabel("Reward Expectation")
 plt.legend()
-#plt.show()
+plt.grid(alpha = .3)
+sns.despine()
+plt.show()
 
-plt.plot(list(range(1,11)), gain_pre)
-#plt.show()
+plt.plot(list(range(1,11)), gain_pre, "o-", color = "#5b62a5")
+plt.xlabel("Pre-exposure Trial")
+plt.ylabel("Kalman Gain")
+plt.grid(alpha = .3)
+sns.despine()
+plt.show()
 
 
 ### Okay easy. Now I am going to try and recreate Figure 3
@@ -95,8 +104,8 @@ no_os_reward = np.concatenate([np.ones(10), np.zeros(10)])
 os_result = kalman_filter(os_state, os_reward, sigma_r, sigma_w, tau)
 no_os_result = kalman_filter(no_os_state, no_os_reward, sigma_r, sigma_w, tau)
 
-os_weight = os_result[-1]["w0"]
-no_os_weight = no_os_result[-1]["w0"]
+os_weight = os_result[-1]["w0"][1]
+no_os_weight = no_os_result[-1]["w0"][1]
 
 print("Overshadow weights", os_weight)
 print("Unovershadow weights", no_os_weight)
@@ -114,11 +123,11 @@ unblock_reward = np.concatenate([np.ones(20), np.zeros(10)])
 block_result = kalman_filter(block_state, block_reward, sigma_r, sigma_w, tau)
 unblock_result = kalman_filter(unblock_state, unblock_reward, sigma_r, sigma_w, tau)
 
-block_weight = block_result[-1]["w0"]
-unblock_weight = unblock_result[-1]["w0"]
+block_weight = block_result[-1]["w0"][1]
+unblock_weight = unblock_result[-1]["w0"][1]
 
-print("Blocked weights", block_weight)
-print("Unblocked weights", unblock_weight)
+#print("Blocked weights", block_weight)
+#print("Unblocked weights", unblock_weight)
 
 # under and over expectation - third subplot
 a_stim = np.concatenate([np.ones(10), np.zeros(10), np.ones(10)])
@@ -135,11 +144,11 @@ over_result = kalman_filter(over_state, over_reward, sigma_r, sigma_w, tau)
 unover_result = kalman_filter(unover_state, unover_reward, sigma_r, sigma_w, tau)
 
 
-over_weight = over_result[-1]["w0"]
-unover_weight = unover_result[-1]["w0"]
+over_weight = over_result[-1]["w0"][1]
+unover_weight = unover_result[-1]["w0"][1]
 
-print("Overexpectation weights", over_weight)
-print("Unoverexpectation weights", unover_weight)
+#print("Overexpectation weights", over_weight)
+#print("Unoverexpectation weights", unover_weight)
 
 # conditioned inhibition: fourth subplot
 a_stim3 = np.ones(20)
@@ -155,8 +164,33 @@ unin_reward = np.concatenate([np.ones(10), np.zeros(20)])
 in_result = kalman_filter(in_state, in_reward, sigma_r, sigma_w, tau)
 unin_result = kalman_filter(unin_state, unin_reward, sigma_r, sigma_w, tau)
 
-in_weight = in_result[-1]["w0"]
-unin_weight = unin_result[-1]["w0"]
+in_weight = in_result[-1]["w0"][1]
+unin_weight = unin_result[-1]["w0"][1]
 
-print("Inhibition weights", in_weight)
-print("Uninhibition weights", unin_weight)
+#print("Inhibition weights", in_weight)
+#print("Uninhibition weights", unin_weight)
+
+
+# Now we plot all of them
+scenarios = [
+    ("A",   ["Overshadow", "Unovershadow"],   [os_weight, no_os_weight]),
+    ("B", ["Blocked", "Unblocked"],        [block_weight, unblock_weight]),
+    ("C", ["Overexpectation", "Unoverexpectation"], [over_weight, unover_weight]),
+    ("D", ["Inhibition", "Uninhibition"], [in_weight, unin_weight]),
+]
+
+fig, axes = plt.subplots(2, 2, figsize=(10, 7), sharey=False)
+
+for ax, (title, labels, weights) in zip(axes.flatten(), scenarios):
+    ax.bar(labels, weights, color=["#a97dba", "#5b62a5"], width=0.6)
+    ax.axhline(0, color="black", linewidth=0.8)
+    ax.set_title(title, fontsize=16)
+    ax.tick_params(axis="x", labelrotation=20)
+    ax.set_ylabel("Weight of stimulus B")
+    if title == "D":
+        ax.set_ylim(-1,0)
+    else:
+        ax.set_ylim(0,1)
+
+plt.tight_layout()
+plt.show()
