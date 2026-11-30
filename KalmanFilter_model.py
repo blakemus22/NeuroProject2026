@@ -107,8 +107,8 @@ no_os_result = kalman_filter(no_os_state, no_os_reward, sigma_r, sigma_w, tau)
 os_weight = os_result[-1]["w0"][1]
 no_os_weight = no_os_result[-1]["w0"][1]
 
-print("Overshadow weights", os_weight)
-print("Unovershadow weights", no_os_weight)
+# print("Overshadow weights", os_weight)
+# print("Unovershadow weights", no_os_weight)
 
 
 # foward blocking - second subplot:
@@ -173,10 +173,10 @@ unin_weight = unin_result[-1]["w0"][1]
 
 # Now we plot all of them
 scenarios = [
-    ("A",   ["Overshadow", "Unovershadow"],   [os_weight, no_os_weight]),
-    ("B", ["Blocked", "Unblocked"],        [block_weight, unblock_weight]),
-    ("C", ["Overexpectation", "Unoverexpectation"], [over_weight, unover_weight]),
-    ("D", ["Inhibition", "Uninhibition"], [in_weight, unin_weight]),
+    ("I",   ["Overshadow", "Unovershadow"],   [os_weight, no_os_weight]),
+    ("II", ["Blocked", "Unblocked"],        [block_weight, unblock_weight]),
+    ("III", ["Overexpectation", "Unoverexpectation"], [over_weight, unover_weight]),
+    ("IV", ["Inhibition", "Uninhibition"], [in_weight, unin_weight]),
 ]
 
 fig, axes = plt.subplots(2, 2, figsize=(10, 7), sharey=False)
@@ -187,7 +187,7 @@ for ax, (title, labels, weights) in zip(axes.flatten(), scenarios):
     ax.set_title(title, fontsize=16)
     ax.tick_params(axis="x", labelrotation=20)
     ax.set_ylabel("Weight of stimulus B")
-    if title == "D":
+    if title == "IV":
         ax.set_ylim(-1,0)
     else:
         ax.set_ylim(0,1)

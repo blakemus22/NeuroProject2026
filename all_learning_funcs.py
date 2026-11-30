@@ -79,67 +79,43 @@ def construct_stim_matrix(stimuli, num_trials):
 ## Under Kalman TD, weights are updated at each time step with the Kalman gain, and uncertainty is tracked in covariance matrix
 
 ## we could return a ton of things out of this function. Adjust the return values to be what you need
-def Kalman_TD(stim_matrix, reward_matrix, num_stimuli, trial_length, TD, covariance, diffusion_variance, discount_factor, noise_variance, learning_rate):
+
+## stimuli are inputtied in the complete serial compound (CSC) representation
+## each row represents a time step. each column represents a STIMULI and within trial timestep, each entry = 1(stimuli at that time step is on) or 0
+## ex: 5 stimuli, 10 time steps per trial, 10 trials = 100 rows, 50 columns
+def ktd_run(stim_mat, reward, TD, c, tau, s, gamma, lr):
     '''
-    stim_matrix - matrix of stimulus. each row corresponds to a time step
-    reward matrix - vector of rewards for each time step
-    TD - true or false, indicates if we are using standard TD or kalman TD
-    covaraince - initiali covariance of the weights - scalar that is turned into diagonal matrix
-    diffusion_variance - aka q, aka process variance, aka tau
-    discount_factor - aka gamma, used when weighting long term rewards
-    noise_variance - aka measurement noise
-    learning_rate - aka alpha
+    F - stimulus matrix - uses csc implementation, so there are 50 columns(one for each stimuli for each time step) and 400 rows
+    reward - reward - array of rewards for each trial
+    TD - true(1) or false(0), indicating whether we are using standard TD(1) or KTD(0)
+    c - initial diagonal values for covariance - its probably 1
+    tau - process noise - diffusion of weights after every time step
+    s - reward noise, equivalent to sigma_r in Gershman 2017
+    gamma - discount rate
+    lr - under standard TD, this is the learning rate.
     '''
-    
-    
-    matrix_num_rows = np.size(stim_matrix,0)  # total number of time steps
-    
-    # create current weights and weights matrix
-    weights = np.zeros(num_stimuli)
-    weights_matrix = np.zeros((matrix_num_rows, num_stimuli))
-    ax_cov = np.zeros(matrix_num_rows)
-    x_kalman = np.zeros(matrix_num_rows)
+    # initialize weights and covariance
+    N, D = stim_mat.shape
+    w = np.zeros(D)
+    C = c*np.eye(D)
+    W = np.zeros((N, D))
 
-    # turn covariance and diffusion into matrices
-    covariance = covariance*np.eye(num_stimuli)
-    diffusion_variance = diffusion_variance*np.eye(num_stimuli)
+    for i in range(N-1):
+        # calculate prediction error from discounted reward
+        h = stim_mat[i] - gamma*stim_mat[i+1]
+        d = reward[i] - h @ w
 
-    for i in range(matrix_num_rows-1):
-        w_cur = weights_matrix[i, :]
+        # update covariance matrix, calculate kalman gain
+        C = C + tau*np.eye(D)
+        K = C @ h / (h @ C @ h + s)
+        C = C - np.outer(K, h) @ C
 
-        # h_t 
-        h = stim_matrix[i,:] - discount_factor*stim_matrix[i+1,:]
-
-        # reward and prediction error (scalar)
-        rhat = np.dot(h, w_cur)
-        prediction_error = reward_matrix[i] - rhat
-
-        # Update covariance matrix (matrix)
-        covariance = covariance + diffusion_variance
-
-        # Residual covariance (scalar)
-        residual_covariance = h @ covariance @ h + noise_variance
-
-        # Kalman gain (row vector)
-        kalman_gain = (covariance @ h) / residual_covariance
-
-        # update kalman gain of x and a-x covariance:
-        if TD == 0:
-                x_kalman[i] = kalman_gain[1]
-                ax_cov[i] = covariance[1,0]
-        # Update covariance (matrix)
-        covariance = covariance - np.outer(kalman_gain, h) @ covariance
-    
-        # keep track of 
-        # standard td
+        # update weights
         if TD == 1:
-            weights_matrix[i+1, :] = w_cur + learning_rate*h*prediction_error
-        # kalman td
-        else:
-            weights_matrix[i+1, :] = w_cur + kalman_gain*prediction_error
+            w = w + lr*h*d
+        else: 
+            w = w + K*d
+        W[i+1] = w
 
-    if TD == 1:
-        return weights_matrix
-    else: 
-        return weights_matrix, x_kalman, ax_cov
+    return W
 
