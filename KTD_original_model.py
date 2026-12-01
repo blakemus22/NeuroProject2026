@@ -225,24 +225,31 @@ row = 3*10*trial_length + trial_length + 1          # second time step of Z->X t
 fig, ax = plt.subplots(1, 2, figsize=(10, 4))
 for a, TD, title in zip(ax, (0, 1), ("Kalman TD", "TD")):
     vals = [res[(True, TD)][0][row, z_idx], res[(False, TD)][0][row, z_idx]]
-    print(vals)
-    a.bar(["OV-A", "OV-B"], vals, color=["#9b59b6", "#4a235a"])
-    a.set_ylim(0, 0.025); a.set_ylabel("Value"); a.set_xlabel("Condition")
+    a.bar(["OV-A", "OV-B"], vals, color=["#a97dba", "#5b62a5"])
+    a.set_ylim(0, 0.025) 
+    a.set_ylabel("Value associated with Z") 
+    a.set_xlabel("Condition")
     a.set_title(title, fontweight="bold")
 plt.tight_layout()
 plt.show()
 
 # ---- Figure 2: covariance and gain of the two groups ----
 _, KxA, CaxA = res[(True, 0)]
-_, KxB, _    = res[(False, 0)]
+_, KxB, CaxB = res[(False, 0)]
 at = lambda v, t0, t1: v[onset1::trial_length][t0:t1]      # value at the onset step of trials t0..t1-1
 x = range(1, 11)
 fig, ax = plt.subplots(2, 2, figsize=(10, 7))
-ax[0,0].plot(x, at(CaxA, 0, 10), "-ok", lw=3);  ax[0,0].set(ylim=(-1, .1), xlabel="Phase 1 trial", ylabel="Posterior covariance (AX)")
-ax[0,1].plot(x, at(KxA, 0, 10), "-ok", lw=3);   ax[0,1].set(ylim=(-.1, .1), xlabel="Phase 1 trial", ylabel="Kalman gain (X)")
-ax[1,0].plot(x, at(CaxA, 20, 30), "-ok", lw=3); ax[1,0].set(ylim=(-1, .1), xlabel="Phase 2 trial", ylabel="Posterior covariance (AX)")
-ax[1,1].plot(x, at(KxA, 20, 30), "-ok", lw=3, label="OV-A")
-ax[1,1].plot(x, at(KxB, 20, 30), "-o", color="k", mfc="w", lw=3, label="OV-B")
-ax[1,1].set(ylim=(-.1, .1), xlabel="Phase 2 trial", ylabel="Kalman gain (X)"); ax[1,1].legend(frameon=False)
+ax[0,0].plot(x, at(CaxA, 0, 10), "-ok", lw=2, color = "#5b62a5")
+ax[0,0].set(ylim=(-1, .1), xlabel="Phase 1 trial number", ylabel="Posterior covariance (AX)")
+ax[0,1].plot(x, at(KxA, 0, 10), "-ok", lw=2, color = "#5b62a5")
+ax[0,1].set(ylim=(-.1, .1), xlabel="Phase 1 trial number", ylabel="Kalman gain (X)")
+ax[1,0].plot(x, at(CaxA, 20, 30), "-ok", lw=2, color = "#5b62a5", label = "OV-A")
+ax[1,0].plot(x, at(CaxB, 20, 30), "-o", color = "#5b62a5", mfc = "w", lw = 2, label = "OV-B")
+ax[1,0].legend(frameon=False)
+ax[1,0].set(ylim=(-1, .1), xlabel="Phase 2 trial number", ylabel="Posterior covariance (AX)")
+ax[1,1].plot(x, at(KxA, 20, 30), "-ok", lw=2, color = "#5b62a5", label="OV-A")
+ax[1,1].plot(x, at(KxB, 20, 30), "-o", color="#5b62a5", mfc="w", lw=2, label="OV-B")
+ax[1,1].set(ylim=(-.1, .1), xlabel="Phase 2 trial number", ylabel="Kalman gain (X)")
+ax[1,1].legend(frameon=False)
 plt.tight_layout()
 plt.show()
